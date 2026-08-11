@@ -10,6 +10,7 @@ Never commit:
 - private keys, deployment certificates, API tokens, passwords, or `.env` files;
 - real node names, private subnets, DNS names, disk serials, registry credentials, or customer/application identifiers;
 - model weights, user backups, database state, or workload data.
+- generated KServe resources or status exports that contain internal URLs, IP addresses, UIDs, or node assignments.
 
 Run the local publication check before committing:
 
@@ -18,4 +19,3 @@ bash scripts/scan-public.sh
 ```
 
 If a real credential is committed, treat it as exposed: rotate it first, then remove it from Git history.
-

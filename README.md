@@ -11,6 +11,7 @@ The repository intentionally contains no kubeconfig, Talos client configuration,
 - Install HAMi with a Talos-compatible writable host path under `/var/local/vgpu`.
 - Request fractional NVIDIA GPU memory with `nvidia.com/gpumem`.
 - Verify scheduling, allocation, runtime visibility, and cleanup.
+- Run vLLM through a KServe `InferenceService` or `LLMInferenceService` with a HAMi GPU-memory request.
 - Diagnose `CardInsufficientMemory`, `NodeUnfitPod`, RuntimeClass failures, and HAMi library-injection problems.
 
 ## Repository layout
@@ -22,16 +23,23 @@ The repository intentionally contains no kubeconfig, Talos client configuration,
 ├── kubernetes/
 │   ├── nvidia/runtimeclass.yaml
 │   ├── hami/values.yaml
-│   └── tests/
-│       ├── 01-runtime-smoke.yaml
-│       └── 02-memory-sharing.yaml
+│   ├── tests/
+│   │   ├── 01-runtime-smoke.yaml
+│   │   └── 02-memory-sharing.yaml
+│   └── workloads/kserve-vllm/
+│       ├── namespace.yaml
+│       ├── inferenceservice.yaml
+│       ├── llminferenceservice.yaml
+│       └── prompt.json
 ├── docs/
 │   ├── environment.md
+│   ├── kserve-vllm.md
 │   ├── validation.md
 │   └── troubleshooting.md
 └── scripts/
     ├── scan-public.sh
-    └── verify.sh
+    ├── verify.sh
+    └── verify-kserve-vllm.sh
 ```
 
 ## Prerequisites
@@ -94,9 +102,25 @@ bash scripts/verify.sh
 
 See [docs/validation.md](docs/validation.md) for expected results and [docs/troubleshooting.md](docs/troubleshooting.md) for failure paths.
 
+### 5. Validate a KServe and vLLM inference workload
+
+After the lower-level tests pass, use the optional inference workload to validate the complete application path:
+
+```bash
+kubectl apply -f kubernetes/workloads/kserve-vllm/namespace.yaml
+kubectl apply -f kubernetes/workloads/kserve-vllm/inferenceservice.yaml
+bash scripts/verify-kserve-vllm.sh
+```
+
+This workload needs KServe, model-download access, at least 14,000 MiB of available GPU memory, and considerably more
+time and disk space than the smoke tests. A `v1alpha2` `LLMInferenceService` alternative is included for clusters with
+the additional LLMIsvc dependencies. Follow [docs/kserve-vllm.md](docs/kserve-vllm.md) and deploy only one variant.
+
 ## Scope and limitations
 
-- The public manifests are hardware-neutral and omit the original cluster topology.
+- The public smoke-test manifests are hardware-neutral and omit the original cluster topology.
+- The KServe/vLLM example is intentionally separate from the hardware-neutral smoke tests and has explicit capacity
+  requirements.
 - The fractional-sharing proof assumes the two test Pods are placed on a single-GPU lab node. On a multi-GPU node, HAMi may place the Pods on different physical devices according to policy.
 - `/var/local/vgpu` is an environment-specific Talos adaptation, not a claim that this is HAMi's universal default.
 - This repository demonstrates an operator workflow; it is not an upstream support statement from Talos, NVIDIA, HAMi, or KServe.
@@ -107,4 +131,5 @@ See [docs/validation.md](docs/validation.md) for expected results and [docs/trou
 - [HAMi scheduler event log](https://project-hami.io/docs/next/developers/scheduler-event-log)
 - [HAMi GPU isolation lab](https://project-hami.io/tutorials/labs/hami-isolation-k3s)
 - [Talos Linux NVIDIA GPU guide](https://docs.siderolabs.com/talos/v1.13/configure-your-talos-cluster/hardware-and-drivers/nvidia-gpu-proprietary)
-
+- [KServe: deploy your first model](https://kserve.github.io/website/docs/getting-started/deploy-your-first)
+- [vLLM Docker deployment](https://docs.vllm.ai/en/stable/deployment/docker/)

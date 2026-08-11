@@ -31,9 +31,17 @@ if rg --hidden --line-number \
   status=1
 fi
 
+echo "Checking credential token prefixes..."
+if rg --hidden --line-number \
+  --glob '!.git/**' \
+  --glob '!scripts/scan-public.sh' \
+  'github_pat_[[:alnum:]_]+|gh[opusr]_[[:alnum:]]{20,}|hf_[[:alnum:]]{20,}'; then
+  echo "Refusing publication: token-like value found." >&2
+  status=1
+fi
+
 if [[ "$status" -ne 0 ]]; then
   exit "$status"
 fi
 
 echo "Publication scan passed. Manual staged-diff review is still required."
-

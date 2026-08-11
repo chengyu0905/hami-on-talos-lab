@@ -22,5 +22,10 @@ jobs:
       - name: Lint YAML
         run: yamllint .
 
+      - name: Validate shell and JSON syntax
+        run: |
+          bash -n scripts/*.sh
+          python3 -m json.tool kubernetes/workloads/kserve-vllm/prompt.json >/dev/null
+
       - name: Scan for publication hazards
         run: bash scripts/scan-public.sh

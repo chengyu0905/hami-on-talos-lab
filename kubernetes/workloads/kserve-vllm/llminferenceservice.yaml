@@ -1,0 +1,68 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: gemma-4-12b-qat-llmisvc
+  namespace: hami-vllm-lab
+spec:
+  model:
+    uri: hf://google/gemma-4-12B-it-qat-w4a16-ct
+    name: google/gemma-4-12B-it-qat-w4a16-ct
+  replicas: 1
+  storageInitializer:
+    enabled: true
+  template:
+    schedulerName: hami-scheduler
+    runtimeClassName: nvidia
+    nodeSelector:
+      gpu: "on"
+      hami-lab: "true"
+    containers:
+      - name: main
+        # Pin a validated tag or digest before using this outside a disposable lab.
+        image: vllm/vllm-openai:latest
+        imagePullPolicy: IfNotPresent
+        args:
+          - --served-model-name
+          - google/gemma-4-12B-it-qat-w4a16-ct
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --dtype
+          - bfloat16
+          - --max-model-len
+          - "16384"
+          - --max-num-seqs
+          - "8"
+          - --max-num-batched-tokens
+          - "4096"
+          - --gpu-memory-utilization
+          - "0.92"
+          - --trust-remote-code
+          - --tool-call-parser
+          - gemma4
+          - --reasoning-parser
+          - gemma4
+          - --enable-prefix-caching
+          - --enable-chunked-prefill
+        env:
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-secret
+                key: HF_TOKEN
+                optional: true
+        resources:
+          requests:
+            cpu: "1"
+            memory: 8Gi
+            nvidia.com/gpu: "1"
+            nvidia.com/gpumem: "14000"
+          limits:
+            memory: 16Gi
+            nvidia.com/gpu: "1"
+            nvidia.com/gpumem: "14000"
+  router:
+    gateway: {}
+    scheduler: {}
+

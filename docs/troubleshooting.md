@@ -82,3 +82,28 @@ Check:
 
 This order separates Talos/NVIDIA runtime problems from HAMi scheduling problems and avoids changing multiple layers at once.
 
+## KServe workload does not become Ready
+
+Separate controller, scheduling, model-download, and runtime failures:
+
+```bash
+kubectl -n hami-vllm-lab describe inferenceservice gemma-4-12b-qat
+kubectl -n hami-vllm-lab get pods
+kubectl -n hami-vllm-lab get events --sort-by=.lastTimestamp
+kubectl -n kserve logs -l control-plane=kserve-controller-manager --tail=200
+```
+
+- No generated Pod usually points to KServe admission, reconciliation, or Standard-mode configuration.
+- A Pending Pod with `CardInsufficientMemory` means the requested 14,000 MiB is unavailable to HAMi on an eligible node.
+- `RuntimeClassNotFound` or sandbox creation errors point back to the NVIDIA runtime layer.
+- `ImagePullBackOff` requires checking the image reference and registry access.
+- Init or startup failures commonly indicate insufficient ephemeral storage, model access, driver/CUDA incompatibility, or
+  unsupported vLLM model arguments.
+- A healthy Pod with an unready InferenceService can indicate probe, Service, or Gateway configuration issues.
+
+For an `LLMInferenceService`, also verify that its controller, Gateway API dependencies, and installed CRD version match
+the manifest. A `v1alpha1` source manifest may need migration before it can be used with a `v1alpha2` controller.
+
+Do not solve a model out-of-memory failure by lowering `nvidia.com/gpumem` without also measuring the model's startup and
+inference memory requirements. The HAMi allocation and vLLM's `--gpu-memory-utilization` setting constrain different
+layers and should be tested together.

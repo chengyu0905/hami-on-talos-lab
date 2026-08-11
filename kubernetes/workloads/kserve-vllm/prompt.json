@@ -1,0 +1,12 @@
+{
+  "model": "google/gemma-4-12B-it-qat-w4a16-ct",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Reply with one sentence confirming that the inference endpoint is ready."
+    }
+  ],
+  "max_tokens": 48,
+  "temperature": 0
+}
+

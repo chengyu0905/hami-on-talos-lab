@@ -1,0 +1,109 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: gemma-4-12b-qat
+  namespace: hami-vllm-lab
+  annotations:
+    serving.kserve.io/deploymentMode: Standard
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 1
+    schedulerName: hami-scheduler
+    runtimeClassName: nvidia
+    nodeSelector:
+      gpu: "on"
+      hami-lab: "true"
+    containers:
+      - name: kserve-container
+        # Pin a validated tag or digest before using this outside a disposable lab.
+        image: vllm/vllm-openai:latest
+        imagePullPolicy: IfNotPresent
+        command:
+          - vllm
+          - serve
+          - google/gemma-4-12B-it-qat-w4a16-ct
+        args:
+          - --served-model-name
+          - google/gemma-4-12B-it-qat-w4a16-ct
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --dtype
+          - bfloat16
+          - --max-model-len
+          - "16384"
+          - --max-num-seqs
+          - "8"
+          - --max-num-batched-tokens
+          - "4096"
+          - --gpu-memory-utilization
+          - "0.92"
+          - --trust-remote-code
+          - --tool-call-parser
+          - gemma4
+          - --reasoning-parser
+          - gemma4
+          - --generation-config
+          - auto
+          - --enable-prefix-caching
+          - --enable-chunked-prefill
+        env:
+          - name: HF_HOME
+            value: /root/.cache/huggingface
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-secret
+                key: HF_TOKEN
+                optional: true
+        ports:
+          - name: http
+            containerPort: 8000
+            protocol: TCP
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          failureThreshold: 360
+          periodSeconds: 5
+          timeoutSeconds: 2
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 12
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 5
+        resources:
+          requests:
+            cpu: "1"
+            memory: 8Gi
+            nvidia.com/gpu: "1"
+            nvidia.com/gpumem: "14000"
+          limits:
+            memory: 16Gi
+            nvidia.com/gpu: "1"
+            nvidia.com/gpumem: "14000"
+        volumeMounts:
+          - name: hf-cache
+            mountPath: /root/.cache/huggingface
+          - name: shm
+            mountPath: /dev/shm
+    volumes:
+      - name: hf-cache
+        emptyDir:
+          sizeLimit: 40Gi
+      - name: shm
+        emptyDir:
+          medium: Memory
+          sizeLimit: 8Gi
+

@@ -2,12 +2,15 @@
 
 ## Learning goals
 
-After completing the lab, an operator should be able to verify four separate layers:
+After completing the core lab, an operator should be able to verify four separate layers:
 
 1. Talos loaded the required NVIDIA modules and runtime extension.
 2. Kubernetes can start a Pod through the `nvidia` RuntimeClass.
 3. HAMi advertises and schedules fractional GPU resources.
 4. A container sees an allocated GPU and the expected HAMi-injected environment.
+
+The optional [KServe and vLLM workload](kserve-vllm.md) adds a fifth layer: an inference service becomes Ready and serves
+an OpenAI-compatible request while retaining the expected RuntimeClass, scheduler, and HAMi GPU resource fields.
 
 ## Preflight
 
@@ -79,3 +82,5 @@ Uninstall HAMi only if the cluster was created solely for this lab:
 helm uninstall hami --namespace kube-system
 ```
 
+The KServe/vLLM workload has separate cleanup steps because deleting a test Pod does not remove an InferenceService or
+its controller-managed resources. See [kserve-vllm.md](kserve-vllm.md#cleanup-and-recovery).
