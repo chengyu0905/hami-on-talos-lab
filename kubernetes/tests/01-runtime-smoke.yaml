@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nvidia-runtime-smoke
+  labels:
+    app.kubernetes.io/name: nvidia-runtime-smoke
+    app.kubernetes.io/part-of: hami-on-talos-lab
+spec:
+  runtimeClassName: nvidia
+  restartPolicy: Never
+  nodeSelector:
+    gpu: "on"
+    hami-lab: "true"
+  containers:
+    - name: cuda
+      image: nvcr.io/nvidia/cuda:12.8.0-base-ubuntu22.04
+      command:
+        - bash
+        - -lc
+        - nvidia-smi && sleep 3600
+      resources:
+        limits:
+          nvidia.com/gpu: "1"
+
