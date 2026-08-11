@@ -31,4 +31,3 @@ dra:
 
 prometheus:
   enabled: false
-

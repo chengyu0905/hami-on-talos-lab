@@ -53,4 +53,3 @@ spec:
           nvidia.com/gpu: "1"
           nvidia.com/gpumem: "3000"
           nvidia.com/gpucores: "30"
-

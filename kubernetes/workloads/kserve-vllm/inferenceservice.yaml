@@ -106,4 +106,3 @@ spec:
         emptyDir:
           medium: Memory
           sizeLimit: 8Gi
-

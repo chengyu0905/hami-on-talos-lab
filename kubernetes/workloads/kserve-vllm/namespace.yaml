@@ -4,4 +4,3 @@ metadata:
   name: hami-vllm-lab
   labels:
     app.kubernetes.io/part-of: hami-on-talos-lab
-
