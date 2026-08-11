@@ -34,11 +34,12 @@ together before production use.
 | Variant | Manifest | Use it when |
 |---|---|---|
 | Standard | `inferenceservice.yaml` | You want the smaller dependency surface and the repository verification script. |
-| Advanced | `llminferenceservice.yaml` | Your cluster has the KServe LLMIsvc controller and `v1alpha2` dependencies. |
+| Advanced, inline | `llminferenceservice.yaml` | You want one self-contained `LLMInferenceService` resource. |
+| Advanced, composed | `llminferenceservice-config.yaml` | You want reusable model, workload, and router configurations composed with `baseRefs`. |
 
-Both variants request the same model and HAMi GPU-memory allocation. Do not deploy them together unless the selected
-node has enough capacity for two independent 14,000 MiB allocations. The Standard variant is the primary documented
-path; the LLMIsvc variant records the dedicated LLM API path without making it a prerequisite for this lab.
+All variants request the same model and HAMi GPU-memory allocation. Do not deploy them together unless the selected
+node has enough capacity for independent 14,000 MiB allocations. The Standard variant is the primary documented path;
+the two LLMIsvc variants preserve both the inline and reusable-configuration forms for comparison.
 
 ## Create the optional model-access Secret
 
@@ -80,11 +81,19 @@ kubectl -n hami-vllm-lab get events --sort-by=.lastTimestamp
 
 ### Advanced LLMInferenceService
 
-Confirm that the installed CRD serves `v1alpha2`, then apply the alternative manifest instead of the Standard one:
+Confirm that the installed CRDs serve `v1alpha2`:
 
 ```bash
 kubectl get customresourcedefinition llminferenceservices.serving.kserve.io \
   -o jsonpath='{range .spec.versions[*]}{.name}{" served="}{.served}{"\n"}{end}'
+kubectl get customresourcedefinition llminferenceserviceconfigs.serving.kserve.io \
+  -o jsonpath='{range .spec.versions[*]}{.name}{" served="}{.served}{"\n"}{end}'
+```
+
+Choose one of the following forms. The existing inline form keeps the model, workload, and router settings in one
+`LLMInferenceService`:
+
+```bash
 kubectl apply -f kubernetes/workloads/kserve-vllm/namespace.yaml
 kubectl apply -f kubernetes/workloads/kserve-vllm/llminferenceservice.yaml
 kubectl -n hami-vllm-lab wait \
@@ -92,6 +101,22 @@ kubectl -n hami-vllm-lab wait \
   --timeout=30m
 kubectl -n hami-vllm-lab get llminferenceservice,pods
 ```
+
+The composed form creates three reusable `LLMInferenceServiceConfig` resources and references them from a small
+`LLMInferenceService` through `spec.baseRefs`:
+
+```bash
+kubectl apply -f kubernetes/workloads/kserve-vllm/namespace.yaml
+kubectl apply -f kubernetes/workloads/kserve-vllm/llminferenceservice-config.yaml
+kubectl -n hami-vllm-lab get llminferenceserviceconfig
+kubectl -n hami-vllm-lab wait \
+  --for=condition=Ready llminferenceservice/gemma-4-12b-qat-config-llmisvc \
+  --timeout=30m
+kubectl -n hami-vllm-lab get llminferenceservice,pods
+```
+
+Keep the referenced configs in the workload namespace. Inspect the `LLMInferenceService` conditions and events if
+configuration composition does not complete before the workload is created.
 
 This API adds routing and Gateway dependencies beyond the HAMi allocation path. If the CRD serves only `v1alpha1`, use
 the manifest that matches that installed KServe release; do not change only the `apiVersion` and assume the schema is
@@ -173,10 +198,21 @@ kubectl -n hami-vllm-lab wait \
 kubectl delete -f kubernetes/workloads/kserve-vllm/namespace.yaml
 ```
 
-For the LLMIsvc variant:
+For the inline LLMIsvc variant:
 
 ```bash
 kubectl delete -f kubernetes/workloads/kserve-vllm/llminferenceservice.yaml
+kubectl -n hami-vllm-lab get pods
+kubectl delete -f kubernetes/workloads/kserve-vllm/namespace.yaml
+```
+
+For the composed LLMIsvc variant, remove the service before its referenced configurations:
+
+```bash
+kubectl -n hami-vllm-lab delete \
+  llminferenceservice/gemma-4-12b-qat-config-llmisvc
+kubectl delete -f kubernetes/workloads/kserve-vllm/llminferenceservice-config.yaml \
+  --ignore-not-found
 kubectl -n hami-vllm-lab get pods
 kubectl delete -f kubernetes/workloads/kserve-vllm/namespace.yaml
 ```
@@ -188,6 +224,7 @@ anything manually. Do not force-delete the namespace as the first recovery step.
 
 - [KServe: deploy your first model](https://kserve.github.io/website/docs/getting-started/deploy-your-first)
 - [KServe: LLMInferenceService overview](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview)
+- [KServe: LLMInferenceService configuration](https://kserve.github.io/website/docs/model-serving/generative-inference/llmisvc/llmisvc-configuration)
 - [KServe: InferenceService node scheduling](https://kserve.github.io/website/docs/model-serving/node-scheduling/isvc-node-scheduling)
 - [HAMi: allocate device memory](https://project-hami.io/docs/v2.9.0/userguide/nvidia-device/specify-device-memory-usage)
 - [vLLM: Docker deployment](https://docs.vllm.ai/en/stable/deployment/docker/)

@@ -103,6 +103,8 @@ kubectl -n kserve logs -l control-plane=kserve-controller-manager --tail=200
 
 For an `LLMInferenceService`, also verify that its controller, Gateway API dependencies, and installed CRD version match
 the manifest. A `v1alpha1` source manifest may need migration before it can be used with a `v1alpha2` controller.
+For the composed variant, confirm that all three `LLMInferenceServiceConfig` objects exist in `hami-vllm-lab`. A missing
+or misspelled `baseRefs` target prevents configuration composition before normal workload troubleshooting applies.
 
 Do not solve a model out-of-memory failure by lowering `nvidia.com/gpumem` without also measuring the model's startup and
 inference memory requirements. The HAMi allocation and vLLM's `--gpu-memory-utilization` setting constrain different

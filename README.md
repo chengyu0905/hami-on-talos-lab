@@ -30,6 +30,7 @@ The repository intentionally contains no kubeconfig, Talos client configuration,
 │       ├── namespace.yaml
 │       ├── inferenceservice.yaml
 │       ├── llminferenceservice.yaml
+│       ├── llminferenceservice-config.yaml
 │       └── prompt.json
 ├── docs/
 │   ├── environment.md
@@ -113,8 +114,9 @@ bash scripts/verify-kserve-vllm.sh
 ```
 
 This workload needs KServe, model-download access, at least 14,000 MiB of available GPU memory, and considerably more
-time and disk space than the smoke tests. A `v1alpha2` `LLMInferenceService` alternative is included for clusters with
-the additional LLMIsvc dependencies. Follow [docs/kserve-vllm.md](docs/kserve-vllm.md) and deploy only one variant.
+time and disk space than the smoke tests. Two `v1alpha2` `LLMInferenceService` alternatives are included for clusters
+with the additional LLMIsvc dependencies: an inline manifest and a composable `LLMInferenceServiceConfig` example.
+Follow [docs/kserve-vllm.md](docs/kserve-vllm.md) and deploy only one variant.
 
 ## Scope and limitations
 
