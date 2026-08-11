@@ -30,7 +30,11 @@ The repository intentionally contains no kubeconfig, Talos client configuration,
 │       ├── namespace.yaml
 │       ├── inferenceservice.yaml
 │       ├── llminferenceservice.yaml
-│       ├── llminferenceservice-config.yaml
+│       ├── llmisvc-config/
+│       │   ├── model-config.yaml
+│       │   ├── workload-config.yaml
+│       │   ├── router-config.yaml
+│       │   └── llminferenceservice.yaml
 │       └── prompt.json
 ├── docs/
 │   ├── environment.md

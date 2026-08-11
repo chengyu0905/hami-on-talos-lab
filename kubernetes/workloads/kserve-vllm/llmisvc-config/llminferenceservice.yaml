@@ -1,0 +1,10 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: gemma-4-12b-qat-config-llmisvc
+  namespace: hami-vllm-lab
+spec:
+  baseRefs:
+    - name: gemma-4-12b-qat-model
+    - name: gemma-4-12b-qat-hami-workload
+    - name: gemma-4-12b-qat-managed-router

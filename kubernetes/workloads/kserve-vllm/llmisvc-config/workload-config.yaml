@@ -1,18 +1,6 @@
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceServiceConfig
 metadata:
-  name: gemma-4-12b-qat-model
-  namespace: hami-vllm-lab
-spec:
-  model:
-    uri: hf://google/gemma-4-12B-it-qat-w4a16-ct
-    name: google/gemma-4-12B-it-qat-w4a16-ct
-  storageInitializer:
-    enabled: true
----
-apiVersion: serving.kserve.io/v1alpha2
-kind: LLMInferenceServiceConfig
-metadata:
   name: gemma-4-12b-qat-hami-workload
   namespace: hami-vllm-lab
 spec:
@@ -69,25 +57,3 @@ spec:
             memory: 16Gi
             nvidia.com/gpu: "1"
             nvidia.com/gpumem: "14000"
----
-apiVersion: serving.kserve.io/v1alpha2
-kind: LLMInferenceServiceConfig
-metadata:
-  name: gemma-4-12b-qat-managed-router
-  namespace: hami-vllm-lab
-spec:
-  router:
-    route: {}
-    gateway: {}
-    scheduler: {}
----
-apiVersion: serving.kserve.io/v1alpha2
-kind: LLMInferenceService
-metadata:
-  name: gemma-4-12b-qat-config-llmisvc
-  namespace: hami-vllm-lab
-spec:
-  baseRefs:
-    - name: gemma-4-12b-qat-model
-    - name: gemma-4-12b-qat-hami-workload
-    - name: gemma-4-12b-qat-managed-router

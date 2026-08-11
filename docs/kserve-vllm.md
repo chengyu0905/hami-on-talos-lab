@@ -35,7 +35,7 @@ together before production use.
 |---|---|---|
 | Standard | `inferenceservice.yaml` | You want the smaller dependency surface and the repository verification script. |
 | Advanced, inline | `llminferenceservice.yaml` | You want one self-contained `LLMInferenceService` resource. |
-| Advanced, composed | `llminferenceservice-config.yaml` | You want reusable model, workload, and router configurations composed with `baseRefs`. |
+| Advanced, composed | `llmisvc-config/` | You want separate model, workload, and router configurations composed with `baseRefs`. |
 
 All variants request the same model and HAMi GPU-memory allocation. Do not deploy them together unless the selected
 node has enough capacity for independent 14,000 MiB allocations. The Standard variant is the primary documented path;
@@ -102,13 +102,18 @@ kubectl -n hami-vllm-lab wait \
 kubectl -n hami-vllm-lab get llminferenceservice,pods
 ```
 
-The composed form creates three reusable `LLMInferenceServiceConfig` resources and references them from a small
-`LLMInferenceService` through `spec.baseRefs`:
+The composed form keeps each reusable `LLMInferenceServiceConfig` in a separate file. Apply the three configs first,
+then create the `LLMInferenceService` that references them through `spec.baseRefs`:
 
 ```bash
 kubectl apply -f kubernetes/workloads/kserve-vllm/namespace.yaml
-kubectl apply -f kubernetes/workloads/kserve-vllm/llminferenceservice-config.yaml
+kubectl apply \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/model-config.yaml \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/workload-config.yaml \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/router-config.yaml
 kubectl -n hami-vllm-lab get llminferenceserviceconfig
+kubectl apply \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/llminferenceservice.yaml
 kubectl -n hami-vllm-lab wait \
   --for=condition=Ready llminferenceservice/gemma-4-12b-qat-config-llmisvc \
   --timeout=30m
@@ -211,7 +216,10 @@ For the composed LLMIsvc variant, remove the service before its referenced confi
 ```bash
 kubectl -n hami-vllm-lab delete \
   llminferenceservice/gemma-4-12b-qat-config-llmisvc
-kubectl delete -f kubernetes/workloads/kserve-vllm/llminferenceservice-config.yaml \
+kubectl delete \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/model-config.yaml \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/workload-config.yaml \
+  -f kubernetes/workloads/kserve-vllm/llmisvc-config/router-config.yaml \
   --ignore-not-found
 kubectl -n hami-vllm-lab get pods
 kubectl delete -f kubernetes/workloads/kserve-vllm/namespace.yaml
